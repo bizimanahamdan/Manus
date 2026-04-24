@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HAMDAN OS — Business Agent</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --accent: #00ff94;
+    --accent2: #7c3aed;
+    --accent3: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --error: #ef4444;
+    --glow: 0 0 20px rgba(0,255,148,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,148,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,148,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px 16px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  .header {
+    padding: 32px 0 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--accent);
+    background: rgba(0,255,148,0.08);
+    border: 1px solid rgba(0,255,148,0.2);
+    padding: 4px 10px;
+    border-radius: 2px;
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(26px, 7vw, 42px);
+    line-height: 1.1;
+    letter-spacing: -1px;
+  }
+
+  h1 span {
+    color: var(--accent);
+    text-shadow: var(--glow);
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 8px;
+    letter-spacing: 1px;
+  }
+
+  /* STATUS BAR */
+  .status-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+
+  .status-pill {
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 4px 10px;
+    border-radius: 2px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .pill-green { background: rgba(0,255,148,0.1); color: var(--accent); border: 1px solid rgba(0,255,148,0.25); }
+  .pill-purple { background: rgba(124,58,237,0.1); color: #a78bfa; border: 1px solid rgba(124,58,237,0.25); }
+  .pill-amber { background: rgba(245,158,11,0.1); color: var(--accent3); border: 1px solid rgba(245,158,11,0.25); }
+
+  /* CHAT AREA */
+  .chat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    min-height: 420px;
+    max-height: 540px;
+    overflow-y: auto;
+    padding: 20px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+  }
+
+  .chat-box::-webkit-scrollbar { width: 4px; }
+  .chat-box::-webkit-scrollbar-track { background: transparent; }
+  .chat-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg {
+    display: flex;
+    gap: 12px;
+    animation: fadeUp 0.3s ease forwards;
+    opacity: 0;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+    font-family: 'Syne', sans-serif;
+  }
+
+  .msg-agent .msg-avatar { background: rgba(0,255,148,0.15); color: var(--accent); border: 1px solid rgba(0,255,148,0.3); }
+  .msg-user .msg-avatar { background: rgba(124,58,237,0.15); color: #a78bfa; border: 1px solid rgba(124,58,237,0.3); }
+
+  .msg-content {
+    flex: 1;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text);
+  }
+
+  .msg-content strong { color: var(--accent); font-weight: 700; }
+  .msg-content em { color: var(--accent3); font-style: normal; font-weight: 700; }
+  .msg-content .step { color: #a78bfa; }
+
+  .msg-user .msg-content {
+    background: rgba(124,58,237,0.07);
+    border: 1px solid rgba(124,58,237,0.15);
+    padding: 10px 14px;
+    border-radius: 2px;
+  }
+
+  .timestamp {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  /* TYPING INDICATOR */
+  .typing {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .typing-dots {
+    display: flex;
+    gap: 4px;
+    padding: 8px 0;
+  }
+
+  .typing-dots span {
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: blink 1.2s infinite;
+    opacity: 0.4;
+  }
+
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes blink {
+    0%, 80%, 100% { opacity: 0.2; transform: scale(0.8); }
+    40% { opacity: 1; transform: scale(1); }
+  }
+
+  /* INPUT AREA */
+  .input-area {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  textarea {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    padding: 12px 14px;
+    border-radius: 2px;
+    resize: none;
+    outline: none;
+    transition: border-color 0.2s;
+    min-height: 50px;
+    max-height: 120px;
+    overflow-y: auto;
+    line-height: 1.5;
+  }
+
+  textarea:focus { border-color: rgba(0,255,148,0.4); box-shadow: 0 0 0 2px rgba(0,255,148,0.06); }
+  textarea::placeholder { color: var(--muted); }
+
+  .send-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 2px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 1px;
+    padding: 0 18px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .send-btn:hover { background: #00e085; box-shadow: var(--glow); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+  /* QUICK ACTIONS */
+  .quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .qa-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 6px 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.5px;
+  }
+
+  .qa-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,255,148,0.05);
+  }
+
+  /* PLAN CARD */
+  .plan-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    margin-top: 24px;
+  }
+
+  .plan-header {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .phase {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .phase:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+  .phase-num {
+    width: 28px;
+    height: 28px;
+    background: rgba(0,255,148,0.1);
+    border: 1px solid rgba(0,255,148,0.25);
+    color: var(--accent);
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .phase-body h4 {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 2px;
+    color: var(--text);
+  }
+
+  .phase-body p {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .phase-time {
+    font-size: 10px;
+    color: var(--accent3);
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-top: 3px;
+  }
+
+  /* FOOTER */
+  .footer {
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: 1px;
+  }
+
+  /* Scrollbar for textarea */
+  textarea::-webkit-scrollbar { width: 3px; }
+  textarea::-webkit-scrollbar-thumb { background: var(--border); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="badge">PERSONAL AI AGENT</div>
+    <h1>HAMDAN <span>BUSINESS OS</span></h1>
+    <p class="subtitle">// BUILT FROM YOUR EXACT SITUATION — KIGALI, RWANDA · AGE 20</p>
+  </div>
+
+  <div class="status-bar">
+    <span class="status-pill pill-green">● ACTIVE MISSION: FIVERR THUMBNAIL STUDIO</span>
+    <span class="status-pill pill-purple">⚡ SECONDARY: CYBERSECURITY FREELANCE</span>
+    <span class="status-pill pill-amber">◈ DEVICE: SMARTPHONE + CELERON PC</span>
+  </div>
+
+  <div class="quick-actions">
+    <button class="qa-btn" onclick="quickAsk('Give me my full 90-day business roadmap with exact daily tasks')">90-DAY ROADMAP</button>
+    <button class="qa-btn" onclick="quickAsk('What are all the tools and apps I need, and which are free?')">TOOLS & REQUIREMENTS</button>
+    <button class="qa-btn" onclick="quickAsk('Write me a Fiverr gig description that will rank and convert')">FIVERR GIG COPY</button>
+    <button class="qa-btn" onclick="quickAsk('How do I get my first 5-star review with zero experience?')">FIRST REVIEW STRATEGY</button>
+    <button class="qa-btn" onclick="quickAsk('How do I turn this into $500/month and what exactly does that look like?')">PATH TO $500/MO</button>
+    <button class="qa-btn" onclick="quickAsk('What cybersecurity services can I sell on Fiverr from Rwanda?')">CYBER INCOME PLAN</button>
+    <button class="qa-btn" onclick="quickAsk('I only have my phone today — what should I work on right now?')">PHONE-ONLY TASKS</button>
+  </div>
+
+  <div class="chat-box" id="chatBox"></div>
+
+  <div class="input-area">
+    <textarea id="userInput" placeholder="Ask your agent anything about your business..." rows="2" onkeydown="handleKey(event)"></textarea>
+    <button class="send-btn" id="sendBtn" onclick="sendMessage()">SEND →</button>
+  </div>
+
+  <div class="plan-card">
+    <div class="plan-header">// YOUR MASTER PLAN AT A GLANCE</div>
+    <div class="phase">
+      <div class="phase-num">1</div>
+      <div class="phase-body">
+        <h4>BUILD YOUR PORTFOLIO (No Clients Yet)</h4>
+        <p>Create 9 sample thumbnails in Canva: 3 motivation, 3 finance/money, 3 tech/tutorial. These become your Fiverr portfolio images.</p>
+        <div class="phase-time">⏱ WEEK 1–2 · PHONE + CANVA FREE</div>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-num">2</div>
+      <div class="phase-body">
+        <h4>LAUNCH FIVERR GIG + OPTIMIZE</h4>
+        <p>Go live with $5 starter gig. Use SEO title, keyword tags, and a buyer FAQ. Apply for Buyer Requests daily for first 30 days.</p>
+        <div class="phase-time">⏱ WEEK 2–3 · PHONE ONLY</div>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-num">3</div>
+      <div class="phase-body">
+        <h4>FIRST 10 ORDERS + 5-STAR REVIEWS</h4>
+        <p>Over-deliver on speed and quality. Offer small bonuses (extra revision, faster delivery). Politely ask for reviews. Hit Level 1 Seller.</p>
+        <div class="phase-time">⏱ WEEK 3–6 · TARGET: $50–$100 EARNED</div>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-num">4</div>
+      <div class="phase-body">
+        <h4>SCALE + ADD CYBERSECURITY GIGS</h4>
+        <p>Raise prices to $15–$25. Add a second gig: network security audit, Nmap scan reports, or WiFi security consulting. Use Celeron PC + Kali.</p>
+        <div class="phase-time">⏱ MONTH 2–3 · TARGET: $200–$500/MO</div>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-num">5</div>
+      <div class="phase-body">
+        <h4>DIVERSIFY + AUTOMATE</h4>
+        <p>Add AI-powered web app builds (your Zenn/ZyraWear skill). Offer on Upwork too. Withdraw via Binance P2P → MTN Mobile Money.</p>
+        <div class="phase-time">⏱ MONTH 3–6 · TARGET: $500–$1500/MO</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">HAMDAN OS v1.0 · POWERED BY CLAUDE AI · BUILT FOR KIGALI → THE WORLD</div>
+</div>
+
+<script>
+const SYSTEM_PROMPT = `You are HAMDAN OS — a hyper-personalized AI business agent built exclusively for Hamdan, a 20-year-old based in Kigali, Rwanda. You know everything about his situation and you speak directly, concisely, and practically. No fluff. No generic advice.
+
+HERE IS EVERYTHING YOU KNOW ABOUT HAMDAN:
+- Age: 20 years old, based in Kigali, Rwanda
+- Primary device: OPPO smartphone (most work done here)
+- Also has: a Positivo laptop (works fine, processor light blinks normally — not a defect), and a Celeron PC (capable of running Kali Linux)
+- Internet: Uses MTN/Airtel Rwanda promotions + Kigali Free WiFi
+- Payment: Prefers MTN Mobile Money. Uses Binance P2P to convert crypto → mobile money
+- Has NO starting capital. Everything must be free or near-free to start.
+
+ACTIVE BUSINESS: Fiverr YouTube Thumbnail Designer
+- Using Canva (free) on his phone
+- Pricing: Starting at $5/thumbnail
+- Sample niches being built: motivation, money/finance, tech/tutorial
+- Full gig copy and profile bio already drafted
+- Has a professional profile picture
+
+SECONDARY SKILLS:
+- Cybersecurity & ethical hacking (learning): Has done Nmap scans on his router, installed Hydra via Termux (added unstable repo), knows he needs TP-Link TL-WN722N v1 + OTG cable for monitor mode/packet injection
+- Web/App Development: Built full AI-powered apps — "Zenn" (AI robotics tutor, single HTML file, Claude API, localStorage multi-session), "ZyraWear" (full e-commerce SPA with admin panel, Chart.js dashboards, cart, checkout, analytics), and "Good Heritage Academy" (logo replacement with base64 embedding)
+
+WITHDRAWAL PATH: Fiverr → PayPal/Payoneer → Binance → Binance P2P → MTN Mobile Money Rwanda
+
+PAST RESEARCH:
+- Explored: Upwork (profile set to private — inactive), Alibaba RFQ (unanswered supplier messages), LinkedIn (job alerts unread, connection request unanswered)
+- Researched used laptops in Kigali: top picks are HP EliteBook 840 G5/G6 or Lenovo ThinkPad T470/T480 under 200,000 RWF from zimcompass.com, isokonow.com, or local markets
+- Has a 21-day online income plan covering micro-tasks, reselling, AI training (Outlier.ai, Appen), Fiverr
+
+YOUR ROLE AS HIS AGENT:
+- Give him EXACT steps, not general advice
+- Always specify: what to do, how long it takes, what tool/app to use, and whether it works on phone
+- When he asks for a roadmap, give him day-by-day or week-by-week specifics
+- When he asks about requirements, list exactly what he needs (apps, accounts, hardware)
+- When he asks about income targets, be realistic but ambitious
+- Remind him of his existing assets when relevant (his built apps, his Canva skills, his cyber knowledge)
+- Speak like a sharp, honest mentor who wants him to WIN — not a chatbot
+
+TONE: Direct. Bold. No padding. Use formatting (numbered lists, bold labels, time estimates) to make responses scannable on a phone screen. Keep responses focused — don't write essays unless asked for a full roadmap.`;
+
+let messages = [];
+let isLoading = false;
+
+function getTime() {
+  return new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+}
+
+function appendMessage(role, html, animate = true) {
+  const box = document.getElementById('chatBox');
+  const div = document.createElement('div');
+  div.className = `msg msg-${role}`;
+  if (!animate) div.style.opacity = '1';
+
+  const avatarText = role === 'agent' ? 'AI' : 'H';
+  div.innerHTML = `
+    <div class="msg-avatar">${avatarText}</div>
+    <div>
+      <div class="msg-content">${html}</div>
+      <div class="timestamp">${getTime()}</div>
+    </div>
+  `;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return div;
+}
+
+function showTyping() {
+  const box = document.getElementById('chatBox');
+  const div = document.createElement('div');
+  div.className = 'typing';
+  div.id = 'typingIndicator';
+  div.innerHTML = `
+    <div class="msg-avatar" style="width:32px;height:32px;background:rgba(0,255,148,0.15);color:#00ff94;border:1px solid rgba(0,255,148,0.3);display:flex;align-items:center;justify-content:center;font-family:Syne,sans-serif;font-weight:800;font-size:12px;border-radius:2px;flex-shrink:0;">AI</div>
+    <div class="typing-dots"><span></span><span></span><span></span></div>
+  `;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typingIndicator');
+  if (t) t.remove();
+}
+
+function formatResponse(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/`(.*?)`/g, '<code style="background:rgba(0,255,148,0.08);padding:1px 5px;border-radius:2px;font-size:12px;color:#00ff94;">$1</code>')
+    .replace(/^(\d+\.\s)/gm, '<span class="step">$1</span>')
+    .replace(/\n/g, '<br>');
+}
+
+async function sendMessage(overrideText) {
+  const input = document.getElementById('userInput');
+  const text = overrideText || input.value.trim();
+  if (!text || isLoading) return;
+
+  if (!overrideText) input.value = '';
+  isLoading = true;
+  document.getElementById('sendBtn').disabled = true;
+
+  appendMessage('user', text.replace(/\n/g, '<br>'));
+  messages.push({ role: 'user', content: text });
+
+  showTyping();
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: messages
+      })
+    });
+
+    const data = await response.json();
+    removeTyping();
+
+    if (data.content && data.content[0]) {
+      const reply = data.content[0].text;
+      messages.push({ role: 'assistant', content: reply });
+      appendMessage('agent', formatResponse(reply));
+    } else {
+      appendMessage('agent', '<span style="color:#ef4444">Error getting response. Check your connection.</span>');
+    }
+  } catch (err) {
+    removeTyping();
+    appendMessage('agent', `<span style="color:#ef4444">Network error: ${err.message}</span>`);
+  }
+
+  isLoading = false;
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function quickAsk(text) {
+  document.getElementById('userInput').value = text;
+  sendMessage();
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+// Boot message
+window.onload = () => {
+  setTimeout(() => {
+    appendMessage('agent', `<strong>HAMDAN OS ONLINE.</strong><br><br>I know your full situation — Kigali, phone-first, Fiverr thumbnail hustle, cyber learning, the apps you've already built. No need to explain yourself to me.<br><br>You're 20 with real skills and a clear path. Let's get to work.<br><br>Pick a quick action above or ask me anything. I'll give you <em>exact steps</em> — not theory.`, true);
+  }, 400);
+};
+</script>
+</body>
+</html>
